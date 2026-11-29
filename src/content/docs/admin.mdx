@@ -193,11 +193,11 @@ Basemaps and overlays are both layers on the map that will be visible to the use
 
     ![Basemaps & Overlays menu item](./assets/2026-03-19-20-48-48-image.png)
 
-2. The Basemaps menu shows the basemaps currently loaded into the server. By default only "public" basemaps are shown, public being basemaps that are available to all users of the system.
+2. The Basemaps menu shows the basemaps currently loaded into the server, grouped into folders. Use the filter box to search by name and the **Basemap** / **Overlay** toggle to switch between the two. By default only "public" basemaps are shown, public being basemaps that are available to all users of the system.
 
     ![Basemap list](./assets/2026-03-19-20-49-21-image.png)
 
-3. To see a user's personal basemaps when warranted, click the **Filter** icon and choose "All" or "User" from the dropdown list.
+3. To see a user's personal basemaps when warranted, click the **Filter** icon to show the advanced search and change **Ownership** from "server" to "all" or "user". The **Hidden** option next to it controls whether hidden layers are listed.
 
     ![Basemap filter dropdown](./assets/2026-03-19-20-50-46-image.png)
 
@@ -207,26 +207,27 @@ Basemaps and overlays are both layers on the map that will be visible to the use
 
 <Steps>
 
-1. Click the **Create Overlay** button.
+1. Click the **Create Overlay** (+) button in the upper right-hand corner.
 
     ![Create Overlay button](./assets/2026-03-19-20-51-31-image.png)
 
-2. The New Overlay pane will open. Depending on your version it will look similar to the panel shown.
+2. The New Overlay pane will open with the list of supported tile sources.
 
     ![New Overlay pane](./assets/2026-03-19-20-52-53-image.png)
 
-3. Choose the source of the tiles. Manual Entry supports quadkey, ZXY, and ESRI servers, for example:
+3. Choose the source of the tiles. **ZXY** takes a tile URL template, including quadkey templates, while the ArcGIS **ImageServer**, **MapServer** and **FeatureServer** sources take a service URL and fill in the remaining settings once you click **Fetch Metadata**, for example:
 
-    | Source             | Example URL                                                          |
-    | ------------------ | -------------------------------------------------------------------- |
-    | ESRI MapServer     | `https://example.com/arcgis/rest/services/WorldTopo/MapServer/1`     |
-    | ESRI FeatureServer | `https://example.com/arcgis/rest/services/Parcels/FeatureServer/1`   |
-    | ZXY                | `https://example.com/tiles/{$z}/{$x}/{$y}.png`                       |
-    | Quadkey            | `https://example.com/tiles/{$q}.png`                                 |
+    | Source        | Example URL                                                          |
+    | ------------- | -------------------------------------------------------------------- |
+    | ZXY           | `https://example.com/tiles/{$z}/{$x}/{$y}.png`                       |
+    | ZXY (quadkey) | `https://example.com/tiles/{$q}.png`                                 |
+    | ImageServer   | `https://example.com/arcgis/rest/services/WorldImagery/ImageServer`  |
+    | MapServer     | `https://example.com/arcgis/rest/services/WorldTopo/MapServer/1`     |
+    | FeatureServer | `https://example.com/arcgis/rest/services/Parcels/FeatureServer/1`   |
 
     If adding a Hosted Tileset uploaded in the previous section, select the **Hosted Tileset** option and choose the relevant tileset from the list. The tile URL, type and zoom range are filled in from the tileset's metadata.
 
-    To import settings from an existing TileJSON or WMTS endpoint, select **TileJSON / WMTS Import**, paste the URL and click **Fetch TileJSON**.
+    To import settings from an existing TileJSON or WMTS endpoint, select **TileJSON / WMTS Import**, paste the URL and click **Fetch Metadata**.
 
 4. Choose a name for the layer and whether it is a **Basemap** (replaces the bottom layer) or an **Overlay** (drawn on top of the basemap).
 
@@ -235,9 +236,101 @@ Basemaps and overlays are both layers on the map that will be visible to the use
 
 5. If the basemap should be available to all users of the system, leave it as "Publicly Shared". Otherwise select a user from the dropdown to assign it to a specific user.
 
-6. Click **Save**.
+6. Click **Submit**.
 
 </Steps>
+
+### Vector Styling
+
+A raster layer draws as soon as it is saved. A vector layer only carries geometry and properties, so CloudTAK needs a style to know how to draw it. With no style, CloudTAK falls back to its standard feature style and applies it to a source layer named `out`. That suits tiles CloudTAK generates itself, but a Hosted Tileset whose layers have other names draws nothing until it is given a style.
+
+Once a source has been chosen, a style editor appears underneath the form in the admin editor. A style is a list of [MapLibre layers](https://maplibre.org/maplibre-style-spec/layers/), each drawing one aspect of the data, for example a fill, an outline and a label.
+
+- **New Layer** (+) adds a layer to the list.
+- **Visual View** edits a layer with form controls.
+- **Code View** edits the same layer as MapLibre JSON, and is where a style copied from elsewhere, such as the OpenMapTiles style sheets, is pasted.
+- **Remove Layer** deletes a layer from the style.
+
+When the overlay is saved, CloudTAK points each layer's `source` at the overlay and prefixes each layer `id` with the overlay ID, so the values you enter for those two keys only need to be unique within the style. Each layer's `source-layer` must match a layer inside the tiles: `out` for tiles CloudTAK generates, including ArcGIS vector layers, and the tileset's own layer names for a Hosted Tileset.
+
+The [Styling guide](/styling/) covers the style format in detail, including styles that react to the light or dark theme, 3D terrain and the feature under the cursor.
+
+### ArcGIS Services
+
+The three ArcGIS sources behave differently once imported:
+
+| Source        | URL must end with        | Result                                                |
+| ------------- | ------------------------ | ----------------------------------------------------- |
+| ImageServer   | `/ImageServer`           | Raster                                                |
+| MapServer     | `/MapServer/<layer>`     | Raster for a Raster Layer, vector for a feature layer |
+| FeatureServer | `/FeatureServer/<layer>` | Vector                                                |
+
+- **One layer per overlay.** MapServer and FeatureServer URLs must include the layer number. To show several layers from one service, create an overlay for each.
+- **Type is detected for you.** **Fetch Metadata** reads the service and sets the type, name, bounds and zoom range.
+- **Vector layers use the source layer `out`.** **Fetch Metadata** also converts the symbology configured on the ArcGIS service into a starting style, which appears in the style editor for you to review and adjust; see [Vector Styling](#vector-styling) above. Colours, line and fill styles, class breaks and labels are converted. Symbols that rely on images, such as picture markers and hatched fills, are not drawn yet.
+- **Feature Title Field** (under Advanced Options) chooses the feature property used as the title of a feature. Type `{{` to browse the fields discovered on the layer.
+- **Services must be readable without a login.** The form has no credential fields, so a secured service fails at **Fetch Metadata**.
+- **The server must be reachable from CloudTAK.** URLs that resolve to private or internal addresses are rejected with a "Blocked URL" error.
+
+### TAK XML, Slope Angle and Composite
+
+The remaining three sources in the New Overlay pane do not take a tile URL directly.
+
+#### TAK XML Upload
+
+ATAK, WinTAK and iTAK describe a map source with a small XML file. Select **TAK XML Upload** and choose the file to fill in the form from it. CloudTAK reads the name, tile URL, zoom range and tile format, then continues as a normal ZXY layer for you to review before saving.
+
+The reverse is also available: the basemap edit dialog in the map menu has a **Download TAK XML** button, for loading a CloudTAK basemap into another TAK client.
+
+#### Slope Angle
+
+:::caution[Beta]
+Slope Angle is a beta feature.
+:::
+
+Slope Angle shades terrain by steepness, which is most often used for avalanche terrain. It is rendered from an existing terrain layer, so a `raster-dem` basemap must exist first; see the 3D Terrain tab under [Common Layer Types](#common-layer-types).
+
+<Steps>
+
+1. Select **Slope Angle**, then pick the terrain basemap to render from.
+
+2. Adjust the slope classes. Each class has a lower and upper angle in degrees, a colour and an opacity, and pixels outside every class stay transparent. The defaults are:
+
+    | Slope      | Colour |
+    | ---------- | ------ |
+    | 27° to 30° | Yellow |
+    | 30° to 35° | Orange |
+    | 35° to 45° | Red    |
+    | 45° to 50° | Purple |
+    | 50° to 90° | Black  |
+
+3. Name the layer, set it to **Overlay** so it draws on top of the basemap, and click **Submit**.
+
+</Steps>
+
+The classes you set are the defaults for everyone. Each user can override them on their own copy of the overlay.
+
+#### Composite
+
+:::caution[Beta]
+Composite is a beta feature.
+:::
+
+Composite flattens a stack of existing raster basemaps into a single tile set, for example a hillshade multiplied over imagery. Users see and select it as one layer.
+
+<Steps>
+
+1. Select **Composite**, then pick the raster basemap that forms the bottom of the stack.
+
+2. Click **Add Layer** to add more layers, up to 8 in total. Layers are listed bottom to top and can be reordered with the arrow buttons.
+
+3. For each layer set the **Opacity**, the **Blend** mode used to combine it with the layers beneath, and whether it is converted to **Greyscale** first.
+
+4. Under Advanced Options, choose the zoom range, **Tile Size** (256 or 512) and **Format** (png, webp or jpeg) of the combined tiles, then click **Submit**.
+
+</Steps>
+
+Slope Angle and Composite layers are rendered by the PMTiles Task Server and refer to the layers they are built from by ID, so keep those layers in place.
 
 ### Common Layer Types
 
@@ -256,13 +349,13 @@ You can host your own DEM tiles, or use a public provider such as [Mapterhorn](h
 
     ![TileJSON Import protocol option](./assets/2026-05-20-14-18-20-image.png)
 
-2. Paste the Mapterhorn TileJSON URL and select **Fetch TileJSON**:
+2. Paste the Mapterhorn TileJSON URL and select **Fetch Metadata**:
 
     ```
     https://tiles.mapterhorn.com/tilejson.json
     ```
 
-    ![Fetch TileJSON](./assets/2026-05-20-14-19-54-image.png)
+    ![Fetch Metadata](./assets/2026-05-20-14-19-54-image.png)
 
 3. Confirm the following values, then click save. Some of these fields are only visible once the "Advanced Options" section is expanded.
 
@@ -344,7 +437,7 @@ The CloudTAK Users section of the Admin Panel allows you to view and configure d
 
     ![Users menu entry](./assets/2026-05-20-14-03-46-image.png)
 
-2. A list of users that have accessed the CloudTAK platform will appear, sorted by most recent. A green status icon indicates that they are actively connected to the CloudTAK Service.
+2. A list of users that have accessed the CloudTAK platform will appear, sorted by most recent. A green status icon indicates that they are actively connected to the CloudTAK Service. Use the filter box to search for a user by name or email address.
 
     ![User list](./assets/2026-05-20-14-04-51-image.png)
 
@@ -352,8 +445,73 @@ The CloudTAK Users section of the Admin Panel allows you to view and configure d
 
     ![User profile](./assets/2026-05-20-14-06-11-image.png)
 
-4. To edit the user's access level, select the gear icon in the upper right-hand corner. The edit page lets you mark the user as a System Administrator or a General User.
+4. To edit the user's access level, select the gear icon in the upper right-hand corner. The edit page lets you mark the user as a System Administrator or a General User, or disable the account. A disabled user keeps their data but can no longer log in, and all of their login sessions are removed.
 
     ![Edit user access level](./assets/2026-05-20-14-06-51-image.png)
 
 </Steps>
+
+### SCIM User Provisioning
+
+By default a user only appears in CloudTAK after their first login, and stays active until an administrator disables them by hand. SCIM 2.0 lets your Identity Provider (Okta, Entra ID and others) manage that for you:
+
+- **Create.** Users assigned to CloudTAK in the Identity Provider appear in the Users list before they have ever logged in.
+- **Update.** Changes to a user's name are carried across.
+- **Deactivate.** A user who is deactivated or deleted through SCIM is disabled in CloudTAK and all of their login sessions are removed. Their data is kept, and reactivating them enables the account again.
+
+SCIM manages accounts only. It does not log users in, so it is normally paired with [Single Sign-On](#single-sign-on-oidc) against the same Identity Provider.
+
+#### 1. Enable SCIM in CloudTAK
+
+<Steps>
+
+1. From the Admin Panel **Overview**, find **SCIM User Provisioning** in the Settings list. Typing "scim" in the filter box narrows the list.
+
+    ![SCIM User Provisioning setting](./assets/2026-11-29-15-10-00-image.png)
+
+2. Click the pencil icon in the upper right-hand corner, then turn on **Enable Incoming SCIM 2.0 Provisioning**.
+
+3. Click the **Generate Token** button next to **SCIM Bearer Token** to create a random token, or paste one of your own. Use the eye icon to reveal the token and copy it, along with the **SCIM Base URL**.
+
+    ![SCIM settings](./assets/2026-11-29-15-11-00-image.png)
+
+4. Click the save icon in the upper right-hand corner. SCIM cannot be saved as enabled without a token.
+
+</Steps>
+
+The **SCIM** tile on the Overview page reads "Configured" once SCIM is enabled and has a token.
+
+#### 2. Configure the Identity Provider
+
+Add a SCIM 2.0 provisioning integration to the CloudTAK application in your Identity Provider with:
+
+| Setting        | Value                                                                    |
+| -------------- | ------------------------------------------------------------------------ |
+| SCIM Base URL  | The value shown in CloudTAK, `https://<your-cloudtak-host>/api/scim/v2`  |
+| Authentication | Bearer token (sent as `Authorization: Bearer <token>`)                   |
+| Token          | The SCIM Bearer Token from step 1                                        |
+
+Then map the user attributes:
+
+| SCIM attribute                                              | Used by CloudTAK as                                         |
+| ----------------------------------------------------------- | ----------------------------------------------------------- |
+| `userName`                                                  | The CloudTAK username. Map this to the user's email address |
+| `name.formatted`, or `name.givenName` and `name.familyName` | The user's name                                             |
+| `active`                                                    | Whether the account is enabled                              |
+
+`userName` must be the same identity the user logs in with, which for SSO is the `email` claim. If the two differ, the user gets a second account on first login and the provisioned one is never used. Usernames are stored in lower case and cannot be changed through SCIM.
+
+Other user attributes the Identity Provider sends are ignored, so a default attribute mapping does not need trimming.
+
+#### What to expect
+
+- **Provisioned users have not logged in yet.** They are listed under Users with no last login, after users who have logged in. Their TAK certificate is requested on their first login, as described under [Authentication](#authentication).
+- **Groups are not used.** CloudTAK accepts group pushes so that an Identity Provider with group sync turned on does not report errors, but nothing is stored. Channel membership still comes from the TAK Server.
+- **Deleting is disabling.** A SCIM delete disables the account and does not remove the user or their data.
+- **Not supported:** bulk operations, password changes, sorting, and filters other than an exact match on `userName`.
+
+#### Troubleshooting
+
+- **403 "SCIM provisioning is not enabled"**: the toggle is off or the change was not saved.
+- **401 "Invalid SCIM token"**: the token in the Identity Provider does not match. Saving a new token in CloudTAK stops the old one working immediately, so update the Identity Provider straight after rotating it.
+- **409 "User already exists"**: the user logged in before they were provisioned. Check that the Identity Provider matches existing accounts on `userName` and that `userName` is mapped to the email address.
