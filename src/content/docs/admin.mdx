@@ -427,6 +427,104 @@ Snapping can only be enabled on vector layers that are served from the CloudTAK 
 </TabItem>
 </Tabs>
 
+## Map Settings
+
+Map Settings control where the map opens and which basemaps a user starts with. From the Admin Panel **Overview**, select **Map Settings** in the Settings list, then the pencil icon in the upper right-hand corner to edit and the save icon to apply.
+
+![Map Settings](./assets/2026-05-20-14-21-12-image.png)
+
+### Initial View
+
+| Setting            | Value                                                                     | Default   |
+| ------------------ | ------------------------------------------------------------------------- | --------- |
+| Initial Map Center | Latitude then longitude, separated by a comma, for example `39.1,-108.5`  | `40,-100` |
+| Initial Map Zoom   | Zoom level, where 0 is the whole world and higher numbers are closer      | `4`       |
+| Initial Map Pitch  | Tilt in degrees, where 0 looks straight down                              | `0`       |
+| Initial Map Bearing | Rotation in degrees clockwise from north, where 0 is north up            | `0`       |
+
+The initial view is used when the map opens without a position in the URL. A link that already carries a position, such as one a user has bookmarked or been sent, opens at that position instead.
+
+### Default Basemap
+
+The **Default Basemap** is given to users who do not have a basemap yet, which in practice means new users on their first login. Users who already have a basemap keep it, so changing this setting does not change anyone's current map.
+
+The basemap must be a server basemap that is not an overlay and not hidden. If none is set, or the one chosen no longer qualifies, CloudTAK uses the first visible server basemap in name order.
+
+### Default Terrain
+
+The **Default Terrain** is the `raster-dem` layer used for 3D terrain, and is given to users who do not have a terrain layer yet. Setting it is what makes the 3D terrain button appear on the map. The 3D Terrain tab under [Common Layer Types](#common-layer-types) walks through creating the layer and selecting it here.
+
+### Favourite Basemaps
+
+Favourites appear as up to three picture tiles at the top of every user's Basemaps menu, so the basemaps your agency uses most can be switched to with one click.
+
+<Steps>
+
+1. In edit mode, click **Add Favourite**.
+
+2. Select the basemap.
+
+3. Upload a **Preview Image** in PNG format. This is the picture shown on the tile, so a small screenshot of the basemap works well.
+
+4. Repeat for up to three favourites, then save.
+
+</Steps>
+
+Each favourite needs both a basemap and a preview image, and the same basemap cannot be added twice. The tile shows the basemap's name as it was when the favourites were saved, so save Map Settings again after renaming a favourite basemap.
+
+## Search Providers
+
+Search providers power the map's place and address search (forward geocoding) and the address shown when a user queries a point on the map (reverse geocoding). With no provider enabled, both features are unavailable.
+
+From the Admin Panel **Overview**, select **Search Providers** in the Settings list. Each provider is a row showing whether it is **Active**, which of **Forward** and **Reverse** it supports, and which one is the **Default**.
+
+![Search Providers](./assets/2026-11-29-15-40-00-image.png)
+
+To configure a provider, click its row to expand it, click the pencil icon, make your changes and click the save icon.
+
+More than one provider can be active at once. ArcGIS Online is the default whenever it is active, otherwise OpenStreetMap is.
+
+### ArcGIS Online
+
+Uses Esri's World Geocoding Service. This needs an ArcGIS Location Platform or ArcGIS Online account, and requests are billed by Esri against that account.
+
+Turn on **ArcGIS Online Enabled**, then choose how CloudTAK authenticates:
+
+| Method  | Fields                                   | Notes                                                                                   |
+| ------- | ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| OAuth2  | OAuth2 Client ID, OAuth2 Client Secret   | From OAuth credentials created in your Esri account. CloudTAK renews its own tokens     |
+| API Key | API Key                                  | From an API key credentials item. Keys expire after at most one year and must be replaced by hand |
+
+OAuth2 is the better choice for a long-running server because nothing expires unattended. Whichever you use, the credentials need the geocoding privilege.
+
+### OpenStreetMap
+
+Uses [Photon](https://photon.komoot.io/), an open source geocoder built on OpenStreetMap data. No account is needed.
+
+Turn on **OpenStreetMap Search Enabled**. The **Photon URL** defaults to the public `https://photon.komoot.io` instance, which is offered on a fair use basis and throttles heavy use. For a production deployment, run your own Photon server and enter its URL here.
+
+## Routing Providers
+
+Routing providers calculate the routes users create from the Routes menu, including the list of travel modes (driving, walking and so on) offered when planning one. With no provider enabled, routes cannot be generated.
+
+Routing is configured separately from search. Enabling ArcGIS Online for one does not enable it for the other, and each has its own credentials.
+
+From the Admin Panel **Overview**, select **Routing Providers** in the Settings list. The row shows whether the provider is **Active** and how many travel modes it offers.
+
+![Routing Providers](./assets/2026-11-29-15-41-00-image.png)
+
+### ArcGIS Online
+
+ArcGIS Online is currently the only routing provider. It uses Esri's World Route service, and requests are billed by Esri against your account.
+
+Click the row to expand it, click the pencil icon, turn on **ArcGIS Online Routing Enabled**, and enter either OAuth2 credentials or an API Key exactly as described for [search](#arcgis-online). The same credentials can be used for both if they carry the routing privilege as well as the geocoding one.
+
+A travel mode count of 0 next to an active provider means CloudTAK reached Esri but was not given any travel modes, which usually points at credentials without the routing privilege.
+
+:::note
+Both settings pages say that changes take effect after the API restarts. Current versions of CloudTAK pick up a saved change on the next search or route request, so a restart should not be needed.
+:::
+
 ## Users
 
 The CloudTAK Users section of the Admin Panel allows you to view and configure data about active users of CloudTAK.
