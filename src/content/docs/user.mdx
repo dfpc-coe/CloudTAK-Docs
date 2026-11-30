@@ -251,7 +251,7 @@ Everything about your own location is in the GPS panel in the bottom left corner
 
 ### Callsign
 
-Your callsign is at the top of the panel. Select it at any time to move the map back to your location.
+Your callsign is at the top of the panel. Select it at any time to move the map back to your location. See [Following Your Location](#following-your-location).
 
 ### Location Icon
 
@@ -314,6 +314,24 @@ The bottom of the panel shows your coordinates. Click them to open the coordinat
 | UTM | `13S 500831 4398811` |
 
 </details>
+
+### Following Your Location
+
+When CloudTAK opens, and when you come back to it from another app, the map centers on your location. It then follows you as you move, as long as you stay near the middle of the screen.
+
+Moving the map away stops it following you. Select your callsign in the GPS panel to center on yourself and start following again.
+
+The map doesn't follow you while it is locked onto a feature, while you are drawing, or while you are setting your location by hand.
+
+### More Than One Device
+
+If you are signed in on more than one device, such as a phone and a computer, only one of them shares your location. CloudTAK picks the device with the best location, so your marker doesn't jump back and forth.
+
+On your other devices, a bar above the GPS panel says **Shared from** and the name of the device that is sharing, such as **iPhone (app)** or **Chrome on Windows**. Select **Take over** to share from the device you are holding instead. It needs a location first, either from GPS or set by hand.
+
+![Bar above the GPS panel that says Shared from iPhone (app), with a Take over button](./assets/location-take-over@2x.png)
+
+Your other devices also show on your map as plain markers named after the device.
 
 ## Drawing Tools
 
@@ -417,7 +435,7 @@ When you drop the point, its details pane opens so you can name it.
 
 1. Select <img class="icon" src="/icons/draw-point-icon.png" alt="" />**Select Icon** in the bar. The **Select Icon** window opens.
 
-    ![Select Icon window with a No Icon button, an icon set menu set to Public Safety, Icon Search, a Show Icon Names switch and a grid of icons. The icon set shown is an example.](./assets/draw-point-select-icon@2x.png)
+    ![Select Icon window with a No Icon button, an icon set menu set to Public Safety, Icon Search, a Show Icon Names switch and a grid of icons. Each icon has a star in its corner, and three of the stars are yellow. The icon set shown is an example.](./assets/draw-point-select-icon@2x.png)
 
 2. Choose an icon set from the menu at the top. To find an icon, type in **Icon Search**, or turn on **Show Icon Names** to see each icon's name.
 
@@ -428,6 +446,8 @@ When you drop the point, its details pane opens so you can name it.
 </Steps>
 
 The tool keeps the icon until you finish or cancel, so every point you drop uses it. To go back to the symbol for the point type, open the window again and select **No Icon**.
+
+To keep an icon handy, select the <img class="icon" src="/icons/ui-star.png" alt="" />star in its corner. Your favorites then show first in this window, under **Favorites** in the icon set menu. See [Iconsets](#iconsets).
 
 Other TAK apps may not support every icon set. See [Changing a Feature's Appearance](#changing-a-features-appearance).
 
@@ -596,7 +616,7 @@ Select the **Appearance** row in the details pane to change how a feature looks.
 - **Status**, **echelon** and **indicators** such as **Headquarters** and **Task force**: shown for newer (2525E) military symbols only.
 - **Marker:** how the point is drawn on the map.
     - **Military symbol:** the color and frame come from the affiliation.
-    - **Custom icon:** choose an **Iconset**, find the icon you want with the filter, and pick a color. The type stays the same. CloudTAK has many icon sets, but other TAK apps may not support the specialty ones and often show those icons as a yellow clover instead.
+    - **Custom icon:** choose an **Iconset**, find the icon you want with the filter, and pick a color. The type stays the same. Select **Add to Favorites** under the icons to save the one you picked, and your favorites show under **Favorites** in the **Iconset** menu. CloudTAK has many icon sets, but other TAK apps may not support the specialty ones and often show those icons as a yellow clover instead.
 
         ![Marker set to Custom icon, with an Iconset menu, an icon filter, a grid of icons, color swatches and a note](./assets/map-appearance-icon@2x.png)
 
@@ -704,12 +724,42 @@ Use the filter to find someone. Select an online contact to go to their location
 
 ### <img class="icon" src="/icons/sync-chats.png" alt="" />Chats
 
-Lists your chats, with a count of unread messages. Select a chat to open it, type in **Send Message...**, and select send.
-
-![Chat with Engine 12, with two messages received and one sent](./assets/menu-chat@2x.png)
+Lists your chats, with a count of unread messages. Select a chat to open it. Use the filter to find a chat, or the sort button next to it to change the order.
 
 - <img class="icon" src="/icons/ui-plus.png" alt="" />**New Chat** opens [Contacts](#contacts). Select the <img class="icon" src="/icons/sync-chats.png" alt="" />chat bubble next to the person you want to message.
-- <img class="icon" src="/icons/ui-select.png" alt="" />**Select Chats** lets you select several chats to delete them.
+- <img class="icon" src="/icons/ui-users-plus.png" alt="" />**New Group** starts a group chat. Enter a **Group Name**, check the contacts you want in it, then select **Create**.
+- <img class="icon" src="/icons/ui-select.png" alt="" />**Select Chats** lets you select several chats to delete them. Deleting a group you created deletes it for everyone in it.
+
+**Sending messages**
+
+At the bottom of the chat is a box labeled **Send Message...**. Select it, type your message, then select **Send**. On a computer you can also press **Ctrl+Enter** to send. To throw away what you typed, select **Cancel**.
+
+If a message doesn't send, a warning triangle shows under it with a **Retry** button.
+
+![Group chat called Division A with 3 other members. Buttons at the top search messages, show members, mute notifications and refresh. One message has a thumbs up reaction, and a reply quotes the message it answers, with the reaction, reply, edit and delete buttons above it.](./assets/menu-chat-group@2x.png)
+
+**Reacting, replying, editing and deleting**
+
+On a computer, move the mouse over a message. On a phone or tablet, tap the message. A small row of buttons appears above it:
+
+- <img class="icon" src="/icons/chat-react.png" alt="" />**Add Reaction** lets you pick 👍, 👎, ✅, ❓ or ❤️. Reactions show under the message with a count. Select one to add yours or take it back.
+- <img class="icon" src="/icons/chat-reply.png" alt="" />**Reply** answers that message. Your reply shows the message it answers above it.
+- <img class="icon" src="/icons/chat-edit.png" alt="" />**Edit** changes a message you sent. It is marked **edited**.
+- <img class="icon" src="/icons/point-delete.png" alt="" />**Delete** removes a message you sent. It is replaced with **Message deleted**.
+
+**Inside a chat**
+
+The buttons at the top of an open chat are:
+
+- <img class="icon" src="/icons/search.png" alt="" />**Search Messages** finds messages in this chat.
+- <img class="icon" src="/icons/ui-users.png" alt="" />**Members**, in group chats, lists who is in the group. Select a member to chat with them directly. If you created the group, select **Edit Group** to rename it or change who is in it.
+- <img class="icon" src="/icons/ui-bell.png" alt="" />**Mute Notifications** stops notifications and the unread count for this chat. Select it again to turn them back on.
+
+To read further back, scroll to the top and select **Load older messages**.
+
+**Chatting with other TAK apps**
+
+People on your CloudTAK server get your messages directly. People on other TAK apps, such as ATAK and iTAK, get them through the TAK Server, and have a **TAK** badge in the member list. Reactions, replies and edits may not show for them.
 
 Each Data Sync also has its own chat for everyone subscribed. See [The Data Sync Page](#the-data-sync-page).
 
@@ -806,7 +856,7 @@ The basemap is the map underneath everything else, such as satellite imagery or 
 
 Icon sets are the collections of icons you can put on a point, either when you drop it with [Draw Point](#draw-point) or later as a **Custom icon**. See [Changing a Feature's Appearance](#changing-a-features-appearance).
 
-![Iconsets menu with Create Iconset, Zip Upload and refresh buttons, a filter, and three icon sets. Public Safety is open and shows its icons. The icon sets shown are examples.](./assets/iconsets-list@2x.png)
+![Iconsets menu with Create Iconset, Zip Upload and refresh buttons, a filter, a Favorites group with three icons, and three icon sets. Public Safety is open and shows its icons. The icon sets shown are examples.](./assets/iconsets-list-favorites@2x.png)
 
 Every icon set is in one list:
 
@@ -814,6 +864,7 @@ Every icon set is in one list:
 - Type in **Filter iconsets and icons** to search every icon set at once, by icon set name or icon name.
 - Select the arrow next to an icon set to open it.
 - Select an icon to open its page.
+- **Favorites**, at the top, holds the icons you've starred. It only shows once you have one. See **Favorite icons** below.
 
 The buttons at the top add icon sets:
 
@@ -824,7 +875,24 @@ The buttons at the top add icon sets:
 
 Select <img class="icon" src="/icons/ui-drop-point.png" alt="" />**Drop Point** to drop a point with that icon. This opens [Draw Point](#draw-point) with the icon already chosen, so you can also drop several points in a row.
 
-![An icon's page with its name, icon set and type, and a Drop Point button under Quick Actions. The icon shown is an example.](./assets/iconset-icon-drop-point@2x.png)
+![An icon's page with its name, icon set and type, a yellow star at the top right, and a Drop Point button under Quick Actions. The icon shown is an example.](./assets/iconset-icon-drop-point@2x.png)
+
+**Favorite icons**
+
+Favorites keep the icons you use most in one place. To make an icon a favorite, select its <img class="icon" src="/icons/ui-star.png" alt="" />star. You'll find the star in three places:
+
+- At the top right of an icon's page.
+- In the corner of each icon in the **Select Icon** window. See [Draw Point](#draw-point).
+- As **Add to Favorites**, under the icons, when you give a feature a **Custom icon**. See [Changing a Feature's Appearance](#changing-a-features-appearance).
+
+The star turns yellow. Select it again to remove the icon from your favorites.
+
+Once you have a favorite, **Favorites** shows in two places:
+
+- At the top of the **Iconsets** list. Selecting an icon here opens [Draw Point](#draw-point) with that icon already chosen, instead of opening the icon's page.
+- As the first choice in the icon set menu, in the **Select Icon** window and under **Custom icon**. The **Select Icon** window opens on your favorites.
+
+Favorites are saved to your account, so you'll see them on any device you sign in on.
 
 **Inside an icon set**
 
