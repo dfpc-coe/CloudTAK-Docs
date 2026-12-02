@@ -345,6 +345,8 @@ Select the pencil icon <img class="icon" src="/icons/draw-tools.png" alt="Drawin
 
 While you draw, a bar at the bottom of the map shows the tool you're using. Select the check mark to finish, or the **X** to cancel. When you finish, the new feature's details pane opens so you can name and style it.
 
+What you draw is saved to your CloudTAK account, so it's on your map on any device you sign in on. Nobody else sees it until you share it (see [Working with Map Features](#working-with-map-features)), unless you have an active mission. Then it goes into that mission for everyone subscribed. See [Data Sync](#data-sync).
+
 Drawing works a little differently with a finger than with a mouse, because the map can't see your finger until it touches the screen. Each tool below says what to do on a computer and on a phone or tablet. On a phone, tools with their own pane, such as Coordinate Input and Range Rings, open it as a full-screen window instead.
 
 ### <img class="icon" src="/icons/draw-coordinate.png" alt="" />Coordinate Input
@@ -593,7 +595,7 @@ The buttons along the top are:
 
 Below the buttons are:
 
-- **From**: the Data Sync the feature belongs to, if any. Select its name to open the Data Sync. A **Read Only** badge means your role in that Data Sync doesn't let you change the feature.
+- **From**: the Data Sync the feature belongs to, if any. Select its name to open the Data Sync. A **Read Only** badge means your role in that Data Sync doesn't let you change the feature. A blue **Not Synced** badge means your change to the feature is saved on this device but hasn't reached the server yet, such as when you're offline. It's sent automatically when you reconnect, or select the badge to try again now.
 - **Appearance**: the feature's symbol or style. Select it to change how the feature looks. See [Changing a Feature's Appearance](#changing-a-features-appearance).
 - **Location**, or **Center** for lines and shapes, which you can change if you're allowed to edit the feature. Then elevation, length, area or radius, speed and course, phone, email, battery and who created it, when they're known.
 - An **elevation profile** for lines, when a terrain layer is turned on.
@@ -920,6 +922,8 @@ Lists the features saved on your map, such as the ones you've drawn and the ones
 - <img class="icon" src="/icons/ui-download.png" alt="" />**Export** saves all your features as a GeoJSON or KML file.
 - The filter at the top searches by name and can narrow the list to points, lines or polygons.
 
+Your features are saved to your account, so you see the same list on every device you sign in on.
+
 The **Events** tab lists the events made with [Create Event](#create-event), and <img class="icon" src="/icons/ui-plus.png" alt="" />**Create Event** starts a new one. The **Devices** tab lists your agency's tracked devices. Select one to see its details. Both tabs are empty if your agency doesn't use them.
 
 ### <img class="icon" src="/icons/sync-layers.png" alt="" />Overlays
@@ -1190,6 +1194,8 @@ Every Data Sync belongs to a channel, and it's only listed when that channel is 
 </Steps>
 
 You can subscribe to as many Data Syncs as you like.
+
+When someone invites you to a Data Sync, **Pending Invites** shows at the top of the **Available** tab, with a red count. Select it to see your invites, then select **Accept** to open the Data Sync and subscribe, or the trash can to delete the invite. To invite someone yourself, see [The Data Sync Page](#the-data-sync-page).
 
 ### Contributing to a Mission
 
