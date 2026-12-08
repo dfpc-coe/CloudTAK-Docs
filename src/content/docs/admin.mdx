@@ -613,3 +613,57 @@ Other user attributes the Identity Provider sends are ignored, so a default attr
 - **403 "SCIM provisioning is not enabled"**: the toggle is off or the change was not saved.
 - **401 "Invalid SCIM token"**: the token in the Identity Provider does not match. Saving a new token in CloudTAK stops the old one working immediately, so update the Identity Provider straight after rotating it.
 - **409 "User already exists"**: the user logged in before they were provisioned. Check that the Identity Provider matches existing accounts on `userName` and that `userName` is mapped to the email address.
+
+## Data Retention
+
+CloudTAK keeps everything it stores until something removes it. The Retention settings let you decide how long each kind of data is kept, and a scheduled cleanup deletes whatever has aged past the limit you set. Retention is about CloudTAK's own database and file storage. It never deletes anything from the TAK Server.
+
+:::caution
+Retention deletes are permanent. There is no undo and no recycle bin behind them, so pick periods that fit your agency's records requirements before turning a policy on.
+:::
+
+<Steps>
+
+1. From the Admin Panel, select **CloudTAK Settings**, then **Retention**.
+
+    ![Retention settings](./assets/admin-retention.png)
+
+2. Select the pencil icon in the upper right-hand corner to edit.
+
+3. Turn on each policy you want and enter the number of days to keep that data. The minimum is 1 day.
+
+4. Click the save icon in the upper right-hand corner. The new settings apply from the next scheduled run.
+
+</Steps>
+
+Each policy shows what it currently does in plain language, for example "Deleted **7 days** after being sent". A policy that is turned off reads "Kept indefinitely".
+
+### Retention Service
+
+The **Retention Service** toggle at the top is the master switch. While it is off, no cleanup runs and nothing is deleted, whatever the individual policies say. The policies stay visible but are dimmed and cannot be changed until the service is turned back on.
+
+### Policies
+
+| Policy                    | What is deleted                                                              | When                                   | Default       |
+| ------------------------- | ---------------------------------------------------------------------------- | -------------------------------------- | ------------- |
+| Stale Connection Features | Features submitted by Connections and their Layers                           | Once the feature's stale time has passed | On            |
+| Chat Messages             | Chat messages, along with direct chats left without any messages             | The set number of days after being sent | Off, 30 days  |
+| Imports                   | Import records and the files that were uploaded with them                    | The set number of days after upload    | Off, 30 days  |
+| Recently Deleted Features | Features a user has deleted that are still listed under **Recently Deleted** | The set number of days after deletion  | Off, 30 days  |
+| Closed Events             | Events that have been closed                                                 | The set number of days after closing   | Off, 30 days  |
+
+A few details worth knowing:
+
+- **Stale Connection Features** has no day count. Each feature carries its own stale time, set by the integration that produced it, and is removed once that time has passed.
+- **Imports** removes the import's entry and its original uploaded file. Data that an import already added to the map is not touched.
+- **Recently Deleted Features** is what limits how long a user can restore a deleted feature. With the policy off, deleted features stay restorable indefinitely.
+- **Closed Events** only ever removes Events that have been closed. An open Event is never deleted, however old it is. Integrations subscribed to Events are told about each deletion.
+
+### When cleanup runs
+
+Cleanup runs on a schedule, once a day by default, and is not triggered by saving the settings. Expect a newly enabled policy to take effect within a day, and data to outlive its limit by up to one run.
+
+The schedule itself is set by whoever deploys the server, not in the Admin Panel:
+
+- **AWS deployments:** the `RetentionScheduleExpression` stack parameter, `rate(1 day)` by default. `RetentionScheduleState` turns the schedule off entirely.
+- **Docker Compose deployments:** the `RETENTION_SCHEDULE` environment variable, a cron expression that defaults to `0 3 * * *` (03:00 daily).
