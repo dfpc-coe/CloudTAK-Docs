@@ -180,16 +180,18 @@ the API image is tagged with the git SHA, and the task images are prefixed, for 
 The CloudTAK CloudFormation stack takes the git SHA as its `GitSha` parameter and resolves the image tags from it.
 
 The repository ships a build script that builds each image for `linux/amd64`, logs in to ECR, and pushes the result.
+The task images are built from `tasks/<image>/Dockerfile`; the `Dockerfile.compose` variants listed above are only used by Docker Compose.
 Run it from the root of the repository with the following environment variables set:
 
 | Variable         | Description |
 | ---------------- | ----------- |
 | `AWS_ACCOUNT_ID` | AWS account that owns the ECR repository |
 | `AWS_REGION`     | Region of the ECR repository |
-| `Environment`    | Name of the VPC stack environment, for example `prod`. A comma-separated list builds once and pushes to each |
+| `Environment`    | Name of the VPC stack environment, defaults to `prod`. A comma-separated list builds once and pushes to each |
 
 AWS credentials must also be available in the shell, either from `aws configure` or from
 `$(deploy env --profile <profile> --region <region>)` if you use the deploy tooling described in [AWS Deployment](#aws-deployment).
+`deploy env` also exports `AWS_ACCOUNT_ID` and `AWS_REGION`, so only `Environment` needs to be set by hand.
 
 ```sh
 cd CloudTAK
@@ -357,7 +359,6 @@ Override them only if you are integrating CloudTAK with pre-existing AWS resourc
 | Variable Name               | Description |
 | --------------------------- | ----------- |
 | `ECR_TASKS_REPOSITORY_NAME` | ECR repository used for ETL task images |
-| `ECS_CLUSTER_PREFIX`        | Prefix used when resolving ECS cluster names |
 
 ## DNS Configuration
 
@@ -382,12 +383,24 @@ The following rules must be adhered to unless customizing the nginx configuratio
 
 The following instructions will guide you through deploying CloudTAK using AWS CloudFormation
 
-Before you begin, make sure any prerequisite infrastructure required by your environment already exists.
-At minimum, CloudTAK expects a VPC and supporting networking stack where it can place ECS tasks and related resources.
+A CloudTAK environment is made up of the following CloudFormation stacks, all sharing one `<stack-name>`
+such as `prod` or `staging`:
 
-| Name             | Notes |
-| ---------------- | ----- |
-| `coe-vpc-<name>` | VPC, networking, and related AWS infrastructure for the deployment environment |
+| Stack                              | Repository | Notes |
+| ---------------------------------- | ---------- | ----- |
+| `tak-vpc-<stack-name>`             | [vpc](https://github.com/dfpc-coe/vpc) | VPC, subnets, NAT Gateways, ECS cluster, ECR repositories, ACM certificates, KMS key and the CloudFormation service role |
+| `tak-cloudtak-webhooks-<stack-name>` | CloudTAK | API Gateway used for inbound ETL webhooks |
+| `tak-cloudtak-<stack-name>`        | CloudTAK   | API, database, tile server, events and retention tasks |
+
+The CloudTAK stacks import their networking, certificates and DNS zone from the VPC stack, and the main
+CloudTAK stack imports the API Gateway from the webhooks stack, so they must be created in the order above.
+
+The following are pre-requisites for an AWS deployment:
+
+- Working TAK Server
+- A channels disabled TAK Server admin certificate, see [TAK Server Admin Certificate](#tak-server-admin-certificate)
+- A Route53 Hosted Zone for the domain you plan to use with CloudTAK
+- Docker Engine with the Buildx plugin, see [Prerequisites](#prerequisites)
 
 1.  Ensure you have NodeJS installed locally. The install instructions assume an Ubuntu Command line, Windows
 Subsystem for Linux (WSL) is recommended for Windows users.
@@ -399,6 +412,7 @@ nvm install 24
 ```
 
 2. Ensure the AWS CLI is installed and a new profile is configured in your `~/.aws/credentials` file.
+The IAM User behind the profile must have permissions to create CloudFormation stacks and IAM roles.
 
 ```
 # Install AWS CLI
@@ -414,9 +428,10 @@ aws configure --profile <name>
 npm install -g @openaddresses/deploy
 ```
 
-4. Configure your AWS CLI with an IAM User that has permissions to create CloudFormation stacks
+4. Register the AWS profile with the deploy tooling
 
-Note: Ensure the `profile` used in the next step matches the profile name you set in the AWS CLI configuration
+`deploy init` prompts for a profile name and a default region and saves them to `~/.deployrc.json`.
+The profile name must match the one configured in the AWS CLI in step 2.
 
 ```
 deploy init
@@ -431,11 +446,9 @@ cd ~/Development/dfpc-coe
 
 6. Install the VPC Infrastructure
 
-Note: You must have an active Route53 Hosted Zone for the domain you plan to use with CloudTAK
-
 The VPC stack will provision necessary networking components including VPCs, Subnets, Security Groups, NAT Gateways,
-in addition to Amazon Certificate Manager (ACM) certificates for use with CloudTAK. As part of this process, a DNS
-valdation check will be performed.
+the ECS cluster and ECR repositories, in addition to Amazon Certificate Manager (ACM) certificates for use with CloudTAK.
+As part of this process, a DNS validation check will be performed against the Hosted Zone.
 
 ```
 git clone git@github.com:dfpc-coe/vpc
@@ -445,14 +458,32 @@ npm install
 deploy create <stack-name> --profile <profile> --region <region>
 ```
 
+`deploy create` prompts for the stack parameters:
+
+| Parameter        | Value |
+| ---------------- | ----- |
+| `HostedZoneID`   | ID of the Route53 Hosted Zone |
+| `HostedZoneName` | Domain of the Hosted Zone, for example `example.com` |
+| `Environment`    | Must be set to `<stack-name>` |
+
+:::note
+The VPC stack relies on the ECS and Batch service-linked roles. In an account that has never used
+these services, create them before deploying:
+
+```
+aws iam create-service-linked-role --aws-service-name ecs.amazonaws.com
+aws iam create-service-linked-role --aws-service-name batch.amazonaws.com
+```
+:::
+
 7. Build and publish the CloudTAK container images
 
 CloudTAK ships with a script to build the required images and push them to the ECR repository created by the VPC stack.
 Run these commands from the root of the CloudTAK repository after you clone it, see [Pushing to AWS](#pushing-to-aws)
 for the full set of options, including building the `api` image with plugins.
 
-Make sure the VPC stack has finished deploying and that your AWS credentials are available in the current shell,
-because the build process performs `aws ecr get-login-password` as part of the push flow.
+Make sure the VPC stack has finished deploying before you start. `deploy env` exports the AWS credentials,
+`AWS_ACCOUNT_ID` and `AWS_REGION` that the build script needs into the current shell.
 
 ```sh
 cd ~/Development/dfpc-coe
@@ -461,34 +492,42 @@ cd CloudTAK
 npm install
 
 $(deploy env --profile <profile> --region <region>)
-AWS_ACCOUNT_ID=<account-id> AWS_REGION=<region> Environment=<stack-name> npm run build
+Environment=<stack-name> npm run build
 ```
 
 8. Install the CloudTAK Infrastructure
 
-Note: The stack name must match the stack name used in the VPC deployment step.
-Each stack will be prefixed by the name of the git repository.
+Run these commands from the root of the CloudTAK repository, on the same git commit that the images were built from.
+Before creating the stack, `deploy` checks that all four images tagged with the current git SHA exist in ECR
+and refuses to continue if any are missing.
+
+The stack name must match the stack name used in the VPC deployment step, and when prompted for parameters
+`Environment` must be set to that same `<stack-name>` for both stacks. The remaining parameters have defaults
+suitable for a first install.
 
 ```
-cd ~/Development/dfpc-coe
-$(deploy env --profile <profile> --region <region>)
-Environment='<stack-name>' node bin/build.js
+cd ~/Development/dfpc-coe/CloudTAK
 
 deploy create <stack-name> --template cloudformation/webhooks.template.js --profile <profile> --region <region>
 deploy create <stack-name> --profile <profile> --region <region>
-deploy update <stack-name> --profile <profile> --region <region>
+```
+
+The stacks are created as `tak-cloudtak-webhooks-<stack-name>` and `tak-cloudtak-<stack-name>` and
+CloudFormation performs the work using the `tak-vpc-<stack-name>-cloudformation` service role created by the VPC stack.
+
+Once created, the outputs and parameters of the stack can be inspected with:
+
+```
 deploy info <stack-name> --outputs --profile <profile> --region <region>
 deploy info <stack-name> --parameters --profile <profile> --region <region>
-
 ```
 
 9. Navigate to `https://map.<yourdomain>` to access the CloudTAK Web UI and complete the setup page,
     uploading the admin certificate `.p12` generated in
     [TAK Server Admin Certificate](#tak-server-admin-certificate).
 
-The `webhooks` stack creates the API Gateway resources used for inbound ETL data events and internal webhook processing.
-
-If you prefer not to install `deploy` globally, the same commands can be run with `npx deploy ...` from the repository root.
+The stacks create the `map.<yourdomain>`, `tiles.map.<yourdomain>` and `webhooks.<yourdomain>` DNS records
+in the Hosted Zone for you.
 
 For a full list of supported actions, run:
 
@@ -497,20 +536,34 @@ deploy --help
 deploy info --help
 ```
 
+### Updating CloudTAK
+
+To deploy a new version, check out the desired commit, build and push its images, then update the stack:
+
+```sh
+cd ~/Development/dfpc-coe/CloudTAK
+git pull
+
+$(deploy env --profile <profile> --region <region>)
+Environment=<stack-name> npm run build
+
+deploy update <stack-name> --profile <profile> --region <region>
+```
+
 ### Optional dependencies
 
 The following components can be deployed later if your environment needs them:
 
-| Name              | Notes |
-| ----------------- | ----- |
-| `coe-media-<name>`| Media-server task definitions and supporting infrastructure |
+| Name               | Repository | Notes |
+| ------------------ | ---------- | ----- |
+| `tak-media-<stack-name>` | [media-infra](https://github.com/dfpc-coe/media-infra) | Media server for video streams, served from `video.<yourdomain>` |
 
 ## S3 Bucket Configuration
 
 CloudTAK will use a single S3 compatible store for storing assests including map tiles, user uploaded files, and other static content.
 
 If you are using the provided AWS CloudFormation Or Docker Compose file, this bucket will be created for you. In AWS this will be created
-with a native S3 bucket, while Docker Compose will deploy a `Minio` instance to provide S3 compatible storage.
+with a native S3 bucket, while Docker Compose will deploy a `Garage` instance to provide S3 compatible storage.
 
 The following key prefixes will be used within the S3 Bucket:
 
