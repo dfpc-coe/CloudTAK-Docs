@@ -10,6 +10,164 @@ uploaded data and vector tile services - can be given custom styles written usin
 [MapLibre Style Specification](https://maplibre.org/maplibre-style-spec/layers/). A style is a list
 of MapLibre layer objects that reference the overlay's source and control how features are drawn.
 
+## Text and Icon Symbology
+
+MapLibre uses `symbol` layers to render point icons, text labels, or both. A single symbol layer can display an icon alongside a text label associated with the same feature.
+
+### Icon-Only Symbology
+
+Use `icon-image` to reference an image in the map's sprite or an available custom iconset.
+
+CloudTAK supports custom iconset references using the iconset UID followed by the icon name or path.
+
+The general format is:
+
+`<iconset-uid>:<icon-name>`
+
+For example:
+
+```json
+"layout": {
+    "icon-image": "d7a826c0-5134-44cc-b84c-7a3b77e2e446:Shapes/schools.png",
+    "icon-size": 0.75,
+    "icon-anchor": "center"
+}
+```
+
+__*The iconset UID and icon path must match an available icon in CloudTAK.*__
+
+Common properties include:
+
+| Property             | Description                                                   |
+| -------------------- | ------------------------------------------------------------- |
+| `icon-image`         | Image or iconset reference to display.                        |
+| `icon-size`          | Scale factor applied to the original icon dimensions.         |
+| `icon-anchor`        | Determines the icon's anchor point relative to the feature.   |
+| `icon-padding`       | Additional collision-detection spacing around the icon.       |
+
+
+### Text-Only Symbology
+
+Use `text-field` to specify which feature attribute should be displayed as a label.
+
+```json
+{
+    "id": "facility-labels",
+    "type": "symbol",
+    "source": "facilities",
+    "source-layer": "out",
+    "layout": {
+        "text-field": ["get", "FacilityName"],
+        "text-font": ["Open Sans Bold"],
+        "text-size": 12,
+        "text-anchor": "top",
+        "text-offset": [0, 0.5],
+        "text-padding": 4
+    },
+    "paint": {
+        "text-color": "#ffffff",
+        "text-halo-color": "#000000",
+        "text-halo-width": 2
+    }
+}
+```
+
+The `text-field` property supports MapLibre expressions, allowing labels to be populated from feature attributes or constructed dynamically.
+
+## Text Padding and Placement
+
+MapLibre provides several layout properties for controlling the spacing and placement of text labels. These properties are particularly useful when displaying dense point data, where labels can overlap or become difficult to read.
+
+### Text Padding
+
+The `text-padding` property controls the additional space around a text label's bounding box that MapLibre uses when detecting collisions with other symbols.
+
+- Default: `2`
+- Units: Pixels
+- Type: Number
+- Location: `layout`
+
+Increasing text padding makes MapLibre reserve more space around labels, reducing label density and overlap. Decreasing it allows labels to appear closer together.
+
+```json
+{
+    "id": "facility-labels",
+    "type": "symbol",
+    "source": "facilities",
+    "source-layer": "out",
+    "layout": {
+        "text-field": ["get", "Name"],
+        "text-size": 12,
+        "text-padding": 8
+    }
+}
+```
+
+### Combining Text and Icons
+
+A single `symbol` layer can contain both `icon-image` and `text-field`.
+
+This is useful when displaying infrastructure, facilities, milepoints, or other point features where an icon identifies the feature type and a label provides additional information.
+
+```json
+{
+    "id": "facility-symbols",
+    "type": "symbol",
+    "source": "facilities",
+    "source-layer": "out",
+    "minzoom": 12,
+    "layout": {
+        "icon-image": "d7a826c0-5134-44cc-b84c-7a3b77e2e446:Shapes/schools.png",
+        "icon-size": 0.75,
+        "icon-anchor": "center",
+
+        "text-field": ["get", "FacilityName"],
+        "text-font": ["Open Sans Bold"],
+        "text-size": 12,
+        "text-anchor": "top",
+        "text-offset": [0, 1],
+        "text-padding": 4
+    },
+    "paint": {
+        "text-color": "#ffffff",
+        "text-halo-color": "#000000",
+        "text-halo-width": 2
+    }
+}
+```
+
+### Controlling Icon and Text Collisions
+
+When displaying both icons and text, MapLibre evaluates collisions to determine which symbols can be rendered without overlapping.
+
+The following properties provide additional control:
+
+| Property             | Description                                                                   |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `icon-allow-overlap` | Allows icons to display even when they collide with other symbols.            |
+| `text-allow-overlap` | Allows text labels to display even when they collide with other symbols.      |
+| `icon-optional`      | Allows an icon to display without its associated text when the text collides. |
+| `text-optional`      | Allows text to display without its associated icon when the icon collides.    |
+
+For example, to prioritize displaying icons while allowing labels to be suppressed when space is limited:
+
+```json
+"layout": {
+    "icon-image": "d7a826c0-5134-44cc-b84c-7a3b77e2e446:Shapes/schools.png",
+    "icon-size": 0.75,
+    "text-field": ["get", "FacilityName"],
+    "text-size": 12,
+    "text-optional": true
+}
+```
+
+This allows the icon to remain visible when the associated text label cannot be placed without a collision.
+
+For additional options, see the [MapLibre Symbol Layer Specification](https://maplibre.org/maplibre-style-spec/layers/#symbol).
+
+
+## Beyond Static Styling
+
 Beyond static styling, CloudTAK exposes dynamic state that styles can react to at runtime:
 
 - **Global State** - map-wide values such as the current UI theme and whether 3D terrain is enabled
