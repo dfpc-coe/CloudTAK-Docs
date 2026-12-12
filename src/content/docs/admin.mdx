@@ -557,7 +557,9 @@ By default a user only appears in CloudTAK after their first login, and stays ac
 - **Update.** Changes to a user's name are carried across.
 - **Deactivate.** A user who is deactivated or deleted through SCIM is disabled in CloudTAK and all of their login sessions are removed. Their data is kept, and reactivating them enables the account again.
 
-SCIM manages accounts only. It does not log users in, so it is normally paired with [Single Sign-On](#single-sign-on-oidc) against the same Identity Provider.
+SCIM can also carry groups across. This is optional and off by default, see [Provision Groups](#3-provision-groups-optional).
+
+SCIM does not log users in, so it is normally paired with [Single Sign-On](#single-sign-on-oidc) against the same Identity Provider.
 
 #### 1. Enable SCIM in CloudTAK
 
@@ -601,17 +603,71 @@ Then map the user attributes:
 
 Other user attributes the Identity Provider sends are ignored, so a default attribute mapping does not need trimming.
 
+#### 3. Provision Groups (optional)
+
+Two further sections on the same settings page decide what CloudTAK does with the groups your Identity Provider pushes. Each is matched by the group's name: a prefix you choose marks the group as one CloudTAK should act on. Both are greyed out until SCIM itself is enabled, and a group that matches neither is accepted but not stored.
+
+Group names are case sensitive, including the prefix. `tak_Blue Team` and `TAK_blue team` are different groups. Usernames are the opposite: members are matched to CloudTAK users in lower case.
+
+##### Agency Membership
+
+Turn on **Enable Agency Provisioning via SCIM Groups** and set the **Agency Group Prefix**, which defaults to `agency_`.
+
+A group named with the prefix followed by an Agency ID makes its members the members of that Agency. With the default prefix, the members of `agency_12` are the members of Agency 12.
+
+- The group's members replace the Agency's members. Removing a user from the group removes them from the Agency, and deleting the group removes all of them.
+- Membership does not make anyone an Agency Admin. Agency Admin access is not granted, changed or removed by SCIM.
+- Members who have no CloudTAK account yet are skipped. Provision users before the groups that contain them, which is the order most Identity Providers already use.
+- The part after the prefix must be the Agency ID as a plain number. `agency_Fire` and `agency_012` are not Agency groups.
+
+##### TAK Server Groups
+
+Turn on **Store TAK Server Groups from SCIM Groups** and set the **TAK Server Group Prefix**, which defaults to `tak_`.
+
+A group named with the prefix followed by a TAK Server Group name is stored in CloudTAK along with its members. Ending the name in `_READ` or `_WRITE` limits it to that direction, the same convention the TAK Server uses for LDAP groups:
+
+| Identity Provider group | TAK Server Group | Direction      |
+| ----------------------- | ---------------- | -------------- |
+| `tak_Blue Team`         | `Blue Team`      | Read and write |
+| `tak_Blue Team_READ`    | `Blue Team`      | Read only      |
+| `tak_Blue Team_WRITE`   | `Blue Team`      | Write only     |
+
+The suffix must be upper case. `tak_Blue Team_read` is stored as a read and write group named `Blue Team_read`.
+
+The TAK Server remains the source of truth for which groups exist, and a group is identified by its name. Every five minutes CloudTAK looks up each stored group on the TAK Server by name and records what the TAK Server reports for it. A stored group whose name the TAK Server does not have is kept, but is not linked to anything until a group of that name exists there.
+
+Which groups CloudTAK stores depends on this setting:
+
+- **Off (default):** CloudTAK keeps a copy of the TAK Server's own group list, refreshed every five minutes. Nothing the Identity Provider pushes is stored.
+- **On:** CloudTAK stores only the groups the Identity Provider pushes, with their members.
+
+The two are never mixed, so changing the setting replaces what is stored:
+
+- **Turning it on** removes the copy of the TAK Server's groups. The list is empty until the Identity Provider next pushes its groups.
+- **Turning it off**, or disabling SCIM, removes every group and membership the Identity Provider pushed and restores the copy of the TAK Server's groups.
+- **Changing the prefix while it is on** removes the groups stored under the old prefix. Rename the groups in the Identity Provider, or change its group filter, and run a sync to push them again.
+
+CloudTAK shows a warning for each of these and asks you to click save a second time to confirm.
+
+:::note
+Storing a group does not change what a user can see. Channel membership still comes from the TAK Server, so the same groups must reach it through its own directory connection.
+:::
+
 #### What to expect
 
 - **Provisioned users have not logged in yet.** They are listed under Users with no last login, after users who have logged in. Their TAK certificate is requested on their first login, as described under [Authentication](#authentication).
-- **Groups are not used.** CloudTAK accepts group pushes so that an Identity Provider with group sync turned on does not report errors, but nothing is stored. Channel membership still comes from the TAK Server.
+- **Groups are ignored unless you turn them on.** CloudTAK accepts every group push so that an Identity Provider with group sync turned on does not report errors. Only groups matching an enabled prefix under [Provision Groups](#3-provision-groups-optional) have any effect. Channel membership still comes from the TAK Server.
 - **Deleting is disabling.** A SCIM delete disables the account and does not remove the user or their data.
-- **Not supported:** bulk operations, password changes, sorting, and filters other than an exact match on `userName`.
+- **Creating a group that already exists is not an error.** CloudTAK returns the existing group instead of a conflict, so a repeated or interrupted sync can be run again safely.
+- **Not supported:** bulk operations, password changes, sorting, and filters other than an exact match on `userName` for users, or on `displayName` or `externalId` for groups.
 
 #### Troubleshooting
 
 - **403 "SCIM provisioning is not enabled"**: the toggle is off or the change was not saved.
 - **401 "Invalid SCIM token"**: the token in the Identity Provider does not match. Saving a new token in CloudTAK stops the old one working immediately, so update the Identity Provider straight after rotating it.
+- **A group was pushed but nothing happened**: its name does not match an enabled prefix. Check the prefix, the upper and lower case of the name, and for Agency groups that the rest of the name is the Agency ID.
+- **A group is missing members**: those users have no CloudTAK account yet. Provision the users, then sync the group again.
+- **400 when saving the settings**: a group prefix was left empty. Each prefix needs at least one character.
 - **409 "User already exists"**: the user logged in before they were provisioned. Check that the Identity Provider matches existing accounts on `userName` and that `userName` is mapped to the email address.
 
 ## Data Retention
