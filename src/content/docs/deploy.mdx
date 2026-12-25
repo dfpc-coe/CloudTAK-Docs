@@ -297,10 +297,10 @@ Note: commands below assume Ubuntu
     and rebuilt with them on every update.
 
 :::caution
-If you are using the `cloudtak.sh` install script, then the `SigningSecret`
-will be randomly generated for you. If you are not using the install script, you must
-set these values to be long, random strings. Leaving these values with the defaults can allow
-an attacker to gain access to your system and generate valid authentication tokens without a user account.
+`SigningSecret` signs every login and API token, so anyone who knows it can create a valid administrator
+token without a user account. `./cloudtak.sh install` and `./cloudtak.sh start` generate a random value
+when `.env` does not have one. If you start the containers with `docker compose` directly, you must set
+`SigningSecret` to a long, random string yourself. The API will not start without one.
 :::
 
 8. Start the Docker Containers
@@ -327,6 +327,11 @@ an attacker to gain access to your system and generate valid authentication toke
     ```
 
     It will prompt you to perform a database backup before proceeding with the update, we recommend you always do so.
+
+:::note
+If your `.env` still has the `SigningSecret` that older copies of `.env.example` contained, the update replaces it
+with a random value. Every user is signed out and existing API tokens stop working, so they need to be created again.
+:::
 
 ## Runtime Configuration
 

@@ -129,7 +129,7 @@ Create `api/.env` with content like this:
 }
 ```
 
-You can keep this file minimal for local development. If `StackName` is not set, CloudTAK will treat the run as a local test-style environment.
+You can keep this file minimal for local development, but `SigningSecret` is required: the API will not start without one. If `StackName` is not set, CloudTAK will treat the run as a local test-style environment.
 
 Named environment files are also supported: `npm run dev -- --env local` loads `api/.env-local` instead of `api/.env`.
 
